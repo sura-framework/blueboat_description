@@ -6,16 +6,16 @@
       - thruster_test_controller
 
     usv_controllers:
-      - body_force
-      - body_velocity
+      # Outermost first: this is the order in which they are updated every cycle.
       - position_hold
+      - body_velocity
+      - body_force
 
     hardware_components_initial_state:
       active:
         - blueboat_actuators
         - blueboat_thrusters
         - blueboat_sensors
-        - blueboat_actuators
 
     thruster_test_controller:
       type: forward_command_controller/ForwardCommandController
@@ -64,7 +64,6 @@
   ros__parameters:
     debug.enabled: true
     input_topic: /blueboat/controller/body_force/command
-    direct_command_topic: /blueboat/controller/body_force/direct_command
     output_topic: /blueboat/controller/body_force/output
     wrench_output_topic: /blueboat/controller/body_force/wrench
     base_link: blueboat/base_link
@@ -81,7 +80,6 @@
     feedforward_topic: /blueboat/controller/body_force/command
     output_topic: /blueboat/controller/body_velocity/output
     pid_terms_topic: /blueboat/controller/body_velocity/pid_terms
-    body_force_controller_name: body_force
     debug.topic: /blueboat/controller/debug
 
     kp_u: 150.0
@@ -105,7 +103,6 @@
     output_topic: /blueboat/controller/position_hold/output
     pid_terms_topic: /blueboat/controller/position_hold/pid_terms
     threshold_markers_topic: /blueboat/controller/position_hold/threshold_markers
-    body_velocity_controller_name: body_velocity
     body_velocity_setpoint_topic: /blueboat/controller/body_velocity/setpoint
     setpoint_frame_id: world_ned
     debug.topic: /blueboat/controller/debug
@@ -126,8 +123,6 @@
     # Entrada/salida de hold con histéresis
     position_hold_radius: 0.30
     position_release_radius: 0.65
-
-    yaw_tolerance: 0.12
 
     reverse_distance_threshold: 1.0
     max_reverse_speed: 0.0

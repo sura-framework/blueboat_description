@@ -7,29 +7,28 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def launch_setup(context, *args, **kwargs):
-    package_share = get_package_share_directory("blueboat_description")
-    xacro_relative_path = LaunchConfiguration("xacro_file").perform(context)
-    if not xacro_relative_path:
-        xacro_relative_path = os.path.join("urdf", "blueboat.xacro")
-
-    xacro_file = os.path.join(package_share, xacro_relative_path)
-    xacro_arguments = LaunchConfiguration("xacro_arguments").perform(context).strip()
-
-    command = ["xacro", xacro_file]
-    if xacro_arguments:
-        command.extend(shlex.split(xacro_arguments))
-
-    robot_description = subprocess.check_output(command, text=True)
+    # sura_bringup has already rendered the xacro and passes the result.
+    robot_description = LaunchConfiguration("robot_description").perform(context)
+    if not robot_description:
+        xacro_file = os.path.join(
+            get_package_share_directory("blueboat_description"),
+            LaunchConfiguration("xacro_file").perform(context),
+        )
+        xacro_arguments = LaunchConfiguration("xacro_arguments").perform(context).strip()
+        robot_description = subprocess.check_output(
+            ["xacro", xacro_file, *shlex.split(xacro_arguments)], text=True
+        )
 
     return [
         Node(
             package="robot_state_publisher",
             executable="robot_state_publisher",
             name="robot_state_publisher",
-            parameters=[{"robot_description": robot_description}],
+            parameters=[{"robot_description": ParameterValue(robot_description, value_type=str)}],
             output="screen",
         )
     ]
@@ -38,8 +37,9 @@ def launch_setup(context, *args, **kwargs):
 def generate_launch_description():
     return LaunchDescription(
         [
-            DeclareLaunchArgument("xacro_file", default_value=os.path.join("urdf", "blueboat.xacro")),
+            DeclareLaunchArgument("xacro_file", default_value=os.path.join("urdf", "blueboat.urdf.xacro")),
             DeclareLaunchArgument("xacro_arguments", default_value=""),
+            DeclareLaunchArgument("robot_description", default_value=""),
             OpaqueFunction(function=launch_setup),
         ]
     )
