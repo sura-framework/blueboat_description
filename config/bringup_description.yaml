@@ -38,6 +38,10 @@ navigation:
   launch_file: navigator.launch.py
 
 sensors:
+  multibeam:
+    # false: point cloud and connection state.
+    # true: also ping, attitude, temperature and pressure topics, and all the counters.
+    debug: false
   ping_sonar:
     enabled: true
     real_only: true

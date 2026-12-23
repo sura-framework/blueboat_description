@@ -5,17 +5,27 @@
   <xacro:arg name="environment" default="real"/>
   <xacro:arg name="robot_namespace" default="blueboat"/>
   <xacro:arg name="family" default="surface"/>
+  <!-- false: point cloud and connection state. true: everything the multibeam sends.
+       sura_bringup sets it from sensors.multibeam.debug in bringup_description.yaml. -->
+  <xacro:arg name="multibeam_debug" default="false"/>
+  <xacro:property name="multibeam_debug" value="$(arg multibeam_debug)"/>
   <xacro:arg name="lookup_csv" default="config/m200_lookup.csv"/>
   <xacro:arg name="stonefish_topic" default="/$(arg robot_name)/controller/thruster_setpoints_sim"/>
 
   <xacro:property name="robot_prefix" value="$(arg robot_name)/"/>
 
-  <xacro:macro name="multibeam_detection_state_interfaces" params="index">
+  <!-- State interfaces of the detections from `index` to `last`. -->
+  <xacro:macro name="multibeam_detections" params="index last">
     <state_interface name="detection_${index}.angle_rad"/>
     <state_interface name="detection_${index}.time_of_flight_s"/>
-    <state_interface name="detection_${index}.power"/>
-    <state_interface name="detection_${index}.point_type"/>
-    <state_interface name="detection_${index}.reserved"/>
+    <xacro:if value="${multibeam_debug}">
+      <state_interface name="detection_${index}.power"/>
+      <state_interface name="detection_${index}.point_type"/>
+      <state_interface name="detection_${index}.reserved"/>
+    </xacro:if>
+    <xacro:if value="${index &lt; last}">
+      <xacro:multibeam_detections index="${index + 1}" last="${last}"/>
+    </xacro:if>
   </xacro:macro>
 
   <!-- TF -->
@@ -225,108 +235,44 @@
       <state_interface name="gain_setting"/>
     </sensor>
 
-      <sensor name="multibeam_sensor">
-        <param name="interface">sura_hardware_interface/MultibeamInterface</param>
-        <param name="broadcaster">multibeam_broadcaster</param>
-        <param name="read_rate_hz">100.0</param>
-        <param name="frame_id">${robot_prefix}multibeam_link</param>
-        <xacro:if value="$(eval environment == 'sim')">
-          <param name="sim_topic">/$(arg robot_name)/multibeam</param>
-        </xacro:if>
-        <param name="ip_address">192.168.1.86</param>
-        <param name="port">62312</param>
-        <param name="start_mm">500</param>
-        <param name="end_mm">10000</param>
-        <param name="sound_speed_m_s">1500.0</param>
-        <param name="gain_index">-1</param>
-        <param name="msec_per_ping">200</param>
-        <param name="range_steps">400</param>
-        <param name="pulse_length_steps">1.5</param>
-        <param name="target_ping_hz">240000</param>
-        <param name="enable_atof_data">true</param>
-        <param name="enable_yz_point_data">false</param>
-        <param name="enable_channel_data">false</param>
-        <param name="silence_timeout_s">3.0</param>
+    <!-- The other settings of the sonar (port, gain_index, msec_per_ping, range_steps...) use the
+         default values of MultibeamInterface. Add them here only to change them. -->
+    <sensor name="multibeam_sensor">
+      <param name="interface">sura_hardware_interface/MultibeamInterface</param>
+      <param name="broadcaster">multibeam_broadcaster</param>
+      <param name="debug">$(arg multibeam_debug)</param>
+      <param name="read_rate_hz">100.0</param>
+      <param name="frame_id">${robot_prefix}multibeam_link</param>
+      <xacro:if value="$(eval environment == 'sim')">
+        <param name="sim_topic">/$(arg robot_name)/multibeam</param>
+      </xacro:if>
+      <param name="ip_address">192.168.1.86</param>
+      <param name="start_mm">500</param>
+      <param name="end_mm">10000</param>
+      <param name="sound_speed_m_s">1500.0</param>
 
-        <state_interface name="ping_sequence"/>
-        <state_interface name="reception_time.sec"/>
-        <state_interface name="reception_time.nanosec"/>
+      <state_interface name="ping_sequence"/>
+      <state_interface name="reception_time.sec"/>
+      <state_interface name="reception_time.nanosec"/>
+      <state_interface name="sound_speed_m_s"/>
+      <state_interface name="reported_detection_count"/>
+      <state_interface name="stored_detection_count"/>
+      <state_interface name="truncated"/>
+      <xacro:multibeam_detections index="0" last="63"/>
+      <state_interface name="transport_state"/>
+      <state_interface name="connected"/>
+      <state_interface name="checksum_errors"/>
+      <state_interface name="malformed_packets"/>
+      <state_interface name="seconds_since_last_ping"/>
+      <xacro:if value="${multibeam_debug}">
         <state_interface name="ping_number"/>
         <state_interface name="power_up_time_ms"/>
         <state_interface name="device_utc_time_ms_hi"/>
         <state_interface name="device_utc_time_ms_lo"/>
         <state_interface name="listening_time_s"/>
-        <state_interface name="sound_speed_m_s"/>
         <state_interface name="acoustic_frequency_hz"/>
         <state_interface name="pulse_duration_s"/>
         <state_interface name="flags"/>
-        <state_interface name="reported_detection_count"/>
-        <state_interface name="stored_detection_count"/>
-        <state_interface name="truncated"/>
-        <xacro:multibeam_detection_state_interfaces index="0"/>
-        <xacro:multibeam_detection_state_interfaces index="1"/>
-        <xacro:multibeam_detection_state_interfaces index="2"/>
-        <xacro:multibeam_detection_state_interfaces index="3"/>
-        <xacro:multibeam_detection_state_interfaces index="4"/>
-        <xacro:multibeam_detection_state_interfaces index="5"/>
-        <xacro:multibeam_detection_state_interfaces index="6"/>
-        <xacro:multibeam_detection_state_interfaces index="7"/>
-        <xacro:multibeam_detection_state_interfaces index="8"/>
-        <xacro:multibeam_detection_state_interfaces index="9"/>
-        <xacro:multibeam_detection_state_interfaces index="10"/>
-        <xacro:multibeam_detection_state_interfaces index="11"/>
-        <xacro:multibeam_detection_state_interfaces index="12"/>
-        <xacro:multibeam_detection_state_interfaces index="13"/>
-        <xacro:multibeam_detection_state_interfaces index="14"/>
-        <xacro:multibeam_detection_state_interfaces index="15"/>
-        <xacro:multibeam_detection_state_interfaces index="16"/>
-        <xacro:multibeam_detection_state_interfaces index="17"/>
-        <xacro:multibeam_detection_state_interfaces index="18"/>
-        <xacro:multibeam_detection_state_interfaces index="19"/>
-        <xacro:multibeam_detection_state_interfaces index="20"/>
-        <xacro:multibeam_detection_state_interfaces index="21"/>
-        <xacro:multibeam_detection_state_interfaces index="22"/>
-        <xacro:multibeam_detection_state_interfaces index="23"/>
-        <xacro:multibeam_detection_state_interfaces index="24"/>
-        <xacro:multibeam_detection_state_interfaces index="25"/>
-        <xacro:multibeam_detection_state_interfaces index="26"/>
-        <xacro:multibeam_detection_state_interfaces index="27"/>
-        <xacro:multibeam_detection_state_interfaces index="28"/>
-        <xacro:multibeam_detection_state_interfaces index="29"/>
-        <xacro:multibeam_detection_state_interfaces index="30"/>
-        <xacro:multibeam_detection_state_interfaces index="31"/>
-        <xacro:multibeam_detection_state_interfaces index="32"/>
-        <xacro:multibeam_detection_state_interfaces index="33"/>
-        <xacro:multibeam_detection_state_interfaces index="34"/>
-        <xacro:multibeam_detection_state_interfaces index="35"/>
-        <xacro:multibeam_detection_state_interfaces index="36"/>
-        <xacro:multibeam_detection_state_interfaces index="37"/>
-        <xacro:multibeam_detection_state_interfaces index="38"/>
-        <xacro:multibeam_detection_state_interfaces index="39"/>
-        <xacro:multibeam_detection_state_interfaces index="40"/>
-        <xacro:multibeam_detection_state_interfaces index="41"/>
-        <xacro:multibeam_detection_state_interfaces index="42"/>
-        <xacro:multibeam_detection_state_interfaces index="43"/>
-        <xacro:multibeam_detection_state_interfaces index="44"/>
-        <xacro:multibeam_detection_state_interfaces index="45"/>
-        <xacro:multibeam_detection_state_interfaces index="46"/>
-        <xacro:multibeam_detection_state_interfaces index="47"/>
-        <xacro:multibeam_detection_state_interfaces index="48"/>
-        <xacro:multibeam_detection_state_interfaces index="49"/>
-        <xacro:multibeam_detection_state_interfaces index="50"/>
-        <xacro:multibeam_detection_state_interfaces index="51"/>
-        <xacro:multibeam_detection_state_interfaces index="52"/>
-        <xacro:multibeam_detection_state_interfaces index="53"/>
-        <xacro:multibeam_detection_state_interfaces index="54"/>
-        <xacro:multibeam_detection_state_interfaces index="55"/>
-        <xacro:multibeam_detection_state_interfaces index="56"/>
-        <xacro:multibeam_detection_state_interfaces index="57"/>
-        <xacro:multibeam_detection_state_interfaces index="58"/>
-        <xacro:multibeam_detection_state_interfaces index="59"/>
-        <xacro:multibeam_detection_state_interfaces index="60"/>
-        <xacro:multibeam_detection_state_interfaces index="61"/>
-        <xacro:multibeam_detection_state_interfaces index="62"/>
-        <xacro:multibeam_detection_state_interfaces index="63"/>
         <state_interface name="attitude_sequence"/>
         <state_interface name="up_vector.x"/>
         <state_interface name="up_vector.y"/>
@@ -338,21 +284,16 @@
         <state_interface name="water_valid"/>
         <state_interface name="temperature_c"/>
         <state_interface name="pressure_bar"/>
-        <state_interface name="transport_state"/>
-        <state_interface name="connected"/>
         <state_interface name="valid_pings"/>
         <state_interface name="reconnect_count"/>
-        <state_interface name="checksum_errors"/>
-        <state_interface name="malformed_packets"/>
         <state_interface name="unknown_ids"/>
         <state_interface name="truncated_pings"/>
         <state_interface name="rx_bytes"/>
         <state_interface name="tx_bytes"/>
         <state_interface name="last_errno"/>
         <state_interface name="seconds_since_last_rx"/>
-        <state_interface name="seconds_since_last_ping"/>
-      </sensor>
-
+      </xacro:if>
+    </sensor>
 
     <sensor name="gps_sensor">
       <param name="interface">sura_hardware_interface/GpsInterface</param>
