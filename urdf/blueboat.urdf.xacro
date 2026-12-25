@@ -131,7 +131,7 @@
       <param name="environment">$(arg environment)</param>
     </hardware>
 
-    <joint name="${robot_prefix}left_thruster_joint">
+    <gpio name="${robot_prefix}left_thruster_joint">
       <command_interface name="effort"/>
       <state_interface name="effort"/>
       <param name="lookup_csv">$(arg lookup_csv)</param>
@@ -139,9 +139,9 @@
       <param name="inverted">true</param>
       <param name="pwm_offset">0.0</param>
       <param name="channel">0</param>
-    </joint>
+    </gpio>
 
-    <joint name="${robot_prefix}right_thruster_joint">
+    <gpio name="${robot_prefix}right_thruster_joint">
       <command_interface name="effort"/>
       <state_interface name="effort"/>
       <param name="lookup_csv">$(arg lookup_csv)</param>
@@ -149,7 +149,7 @@
       <param name="inverted">false</param>
       <param name="pwm_offset">10.0</param>
       <param name="channel">2</param>
-    </joint>
+    </gpio>
   </ros2_control>
 
   <ros2_control name="blueboat_sensors" type="system">
@@ -396,13 +396,13 @@
       <param name="status_light_channel">1</param>
     </hardware>
 
-    <joint name="${robot_prefix}status_light_joint">
+    <gpio name="${robot_prefix}status_light_joint">
       <param name="interface">sura_hardware_interface/LightBlueboatInterface</param>
       <command_interface name="enabled"/>
       <state_interface name="enabled"/>
       <param name="channel">1</param>
       <param name="controller">status_light_controller</param>
-    </joint>
+    </gpio>
   </ros2_control>
 
 </robot>
